@@ -45,9 +45,51 @@ const settingsSchema = new Schema(
   { toJSON: serialize, toObject: serialize },
 );
 
+// Never leak the password hash to the client.
+function userTransform(doc, ret) {
+  ret.id = ret._id.toString();
+  delete ret._id;
+  delete ret.__v;
+  delete ret.passwordHash;
+  return ret;
+}
+const userSchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    passwordHash: { type: String, required: true },
+    role: { type: String, enum: ['admin', 'member'], default: 'member' },
+    active: { type: Boolean, default: true },
+  },
+  {
+    timestamps: true,
+    toJSON: { virtuals: false, transform: userTransform },
+    toObject: { virtuals: false, transform: userTransform },
+  },
+);
+
 const Transaction = mongoose.model('Transaction', transactionSchema);
 const Payment = mongoose.model('Payment', paymentSchema);
 const Settings = mongoose.model('Settings', settingsSchema);
+const User = mongoose.model('User', userSchema);
+
+/** Create a default admin user the first time the app runs (no users exist). */
+async function ensureAdmin() {
+  const count = await User.countDocuments();
+  if (count > 0) return;
+  const bcrypt = require('bcryptjs');
+  const email = (process.env.ADMIN_EMAIL || 'admin@tealedger.local').toLowerCase();
+  const password = process.env.ADMIN_PASSWORD || 'admin123';
+  await User.create({
+    name: 'Admin',
+    email,
+    passwordHash: await bcrypt.hash(password, 10),
+    role: 'admin',
+    active: true,
+  });
+  // eslint-disable-next-line no-console
+  console.log(`Created default admin account → email: ${email}  password: ${password}`);
+}
 
 // Cache the connection promise so serverless invocations reuse one connection
 // instead of opening a new one on every request.
@@ -69,7 +111,10 @@ function connect() {
   mongoose.set('strictQuery', true);
   connPromise = mongoose
     .connect(uri, { dbName: process.env.MONGODB_DB || 'tea_ledger' })
-    .then(() => mongoose.connection)
+    .then(async () => {
+      await ensureAdmin();
+      return mongoose.connection;
+    })
     .catch((err) => {
       connPromise = null; // allow a retry on the next request
       throw err;
@@ -86,4 +131,4 @@ async function getSettings() {
   return s;
 }
 
-module.exports = { connect, mongoose, Transaction, Payment, Settings, getSettings };
+module.exports = { connect, mongoose, Transaction, Payment, Settings, User, getSettings };

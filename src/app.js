@@ -5,6 +5,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const { connect } = require('./db');
+const { requireAuth } = require('./auth');
 
 const app = express();
 
@@ -25,10 +26,17 @@ app.use('/api', async (req, res, next) => {
   }
 });
 
-app.use('/api/settings', require('./routes/settings'));
-app.use('/api/transactions', require('./routes/transactions'));
-app.use('/api/payments', require('./routes/payments'));
-app.use('/api', require('./routes/analytics')); // /api/dashboard, /api/reports
+// Public auth endpoints (login). /me is protected inside the router.
+app.use('/api/auth', require('./routes/auth'));
+
+// User management (admin only — enforced inside the router).
+app.use('/api/users', require('./routes/users'));
+
+// Everything else requires a logged-in user.
+app.use('/api/settings', requireAuth, require('./routes/settings'));
+app.use('/api/transactions', requireAuth, require('./routes/transactions'));
+app.use('/api/payments', requireAuth, require('./routes/payments'));
+app.use('/api', requireAuth, require('./routes/analytics')); // /api/dashboard, /api/reports
 
 // Fallback 404 for unknown API routes.
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
