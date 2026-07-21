@@ -49,17 +49,32 @@ const Transaction = mongoose.model('Transaction', transactionSchema);
 const Payment = mongoose.model('Payment', paymentSchema);
 const Settings = mongoose.model('Settings', settingsSchema);
 
+// Cache the connection promise so serverless invocations reuse one connection
+// instead of opening a new one on every request.
+let connPromise = null;
+
 /** Connect to MongoDB Atlas using the URI from the environment. */
-async function connect() {
+function connect() {
+  if (connPromise) return connPromise;
+
   const uri = process.env.MONGODB_URI;
   if (!uri) {
-    throw new Error(
-      'MONGODB_URI is not set. Copy backend/.env.example to backend/.env and put your MongoDB Atlas connection string there.',
+    return Promise.reject(
+      new Error(
+        'MONGODB_URI is not set. On Vercel add it under Project → Settings → Environment Variables. Locally, put it in backend/.env.',
+      ),
     );
   }
+
   mongoose.set('strictQuery', true);
-  await mongoose.connect(uri, { dbName: process.env.MONGODB_DB || 'tea_ledger' });
-  return mongoose.connection;
+  connPromise = mongoose
+    .connect(uri, { dbName: process.env.MONGODB_DB || 'tea_ledger' })
+    .then(() => mongoose.connection)
+    .catch((err) => {
+      connPromise = null; // allow a retry on the next request
+      throw err;
+    });
+  return connPromise;
 }
 
 /** Return the singleton settings document, creating it with defaults if missing. */
