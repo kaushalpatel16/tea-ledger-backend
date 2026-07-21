@@ -60,6 +60,8 @@ const userSchema = new Schema(
     passwordHash: { type: String, required: true },
     role: { type: String, enum: ['admin', 'member'], default: 'member' },
     active: { type: Boolean, default: true },
+    // Whether this user is allowed to change their own password.
+    canChangePassword: { type: Boolean, default: true },
   },
   {
     timestamps: true,
