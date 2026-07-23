@@ -109,10 +109,13 @@ router.get(
         amountPaid: totalPaid,
         pending,
         totalOrders: txns.length,
+        totalQuantity: round2(totalTeaQty + totalCoffeeQty),
       },
       stats: {
         avgTeaPerDay: round2(totalTeaQty / activeDays),
         avgCoffeePerDay: round2(totalCoffeeQty / activeDays),
+        totalTeaQty,
+        totalCoffeeQty,
         highestExpenseDay,
         currentMonthSpend: monthAgg.grandTotal,
         lastPaymentDate,
