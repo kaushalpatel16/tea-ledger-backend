@@ -45,6 +45,15 @@ const settingsSchema = new Schema(
   { toJSON: serialize, toObject: serialize },
 );
 
+// Phone book entries shown in the app's quick-contact menu.
+const contactSchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    phone: { type: String, required: true, trim: true },
+  },
+  { timestamps: true, toJSON: serialize, toObject: serialize },
+);
+
 // Never leak the password hash to the client.
 function userTransform(doc, ret) {
   ret.id = ret._id.toString();
@@ -74,6 +83,7 @@ const Transaction = mongoose.model('Transaction', transactionSchema);
 const Payment = mongoose.model('Payment', paymentSchema);
 const Settings = mongoose.model('Settings', settingsSchema);
 const User = mongoose.model('User', userSchema);
+const Contact = mongoose.model('Contact', contactSchema);
 
 /** Create a default admin user the first time the app runs (no users exist). */
 async function ensureAdmin() {
@@ -133,4 +143,13 @@ async function getSettings() {
   return s;
 }
 
-module.exports = { connect, mongoose, Transaction, Payment, Settings, User, getSettings };
+module.exports = {
+  connect,
+  mongoose,
+  Transaction,
+  Payment,
+  Settings,
+  User,
+  Contact,
+  getSettings,
+};

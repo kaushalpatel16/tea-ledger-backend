@@ -34,6 +34,7 @@ app.use('/api/users', require('./routes/users'));
 
 // Everything else requires a logged-in user.
 app.use('/api/settings', requireAuth, require('./routes/settings'));
+app.use('/api/contacts', requireAuth, require('./routes/contacts'));
 app.use('/api/transactions', requireAuth, require('./routes/transactions'));
 app.use('/api/payments', requireAuth, require('./routes/payments'));
 app.use('/api', requireAuth, require('./routes/analytics')); // /api/dashboard, /api/reports
