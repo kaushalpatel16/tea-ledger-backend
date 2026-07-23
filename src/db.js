@@ -71,6 +71,8 @@ const userSchema = new Schema(
     active: { type: Boolean, default: true },
     // Whether this user is allowed to change their own password.
     canChangePassword: { type: Boolean, default: true },
+    // Whether this user is allowed to add/edit/delete contacts.
+    canManageContacts: { type: Boolean, default: true },
   },
   {
     timestamps: true,

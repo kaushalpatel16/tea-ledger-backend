@@ -23,7 +23,8 @@ router.get(
 router.post(
   '/',
   asyncHandler(async (req, res) => {
-    const { name, email, password, role, active, canChangePassword } = req.body || {};
+    const { name, email, password, role, active, canChangePassword, canManageContacts } =
+      req.body || {};
     if (!name || !email || !password) {
       return res.status(400).json({ error: 'Name, email and password are required' });
     }
@@ -38,6 +39,7 @@ router.post(
       role: role === 'admin' ? 'admin' : 'member',
       active: active !== false,
       canChangePassword: canChangePassword !== false,
+      canManageContacts: canManageContacts !== false,
     });
     res.status(201).json(user);
   }),
@@ -47,12 +49,14 @@ router.post(
 router.put(
   '/:id',
   asyncHandler(async (req, res) => {
-    const { name, email, password, role, active, canChangePassword } = req.body || {};
+    const { name, email, password, role, active, canChangePassword, canManageContacts } =
+      req.body || {};
     const user = await User.findById(req.params.id).catch(() => null);
     if (!user) return res.status(404).json({ error: 'User not found' });
 
     if (name !== undefined) user.name = String(name).trim();
     if (canChangePassword !== undefined) user.canChangePassword = !!canChangePassword;
+    if (canManageContacts !== undefined) user.canManageContacts = !!canManageContacts;
     if (email !== undefined) {
       const cleanEmail = String(email).toLowerCase().trim();
       const other = await User.findOne({ email: cleanEmail, _id: { $ne: user._id } });
