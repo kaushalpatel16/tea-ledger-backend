@@ -1,6 +1,7 @@
 'use strict';
 
 const { randomUUID } = require('crypto');
+const mongoose = require('mongoose');
 
 const BEVERAGES = ['tea', 'coffee'];
 const PAYMENT_METHODS = ['cash', 'upi', 'bank'];
@@ -31,6 +32,29 @@ function deriveTransaction(input) {
     notes: typeof input.notes === 'string' ? input.notes : '',
   };
 }
+
+/** A mobile number must contain 10–15 digits (spaces, dashes and a leading + are allowed). */
+function isValidMobile(v) {
+  const s = String(v || '').trim();
+  if (!/^\+?[0-9\s-]+$/.test(s)) return false;
+  const digits = s.replace(/\D/g, '').length;
+  return digits >= 10 && digits <= 15;
+}
+
+/**
+ * Look up the vendor referenced by a request body (`vendor` or `vendorId`).
+ * Returns the vendor document, or null if missing/invalid/not found.
+ * Required lazily to avoid a circular import with db.js.
+ */
+async function findVendor(raw) {
+  const id = raw && typeof raw === 'object' ? raw.id || raw._id : raw;
+  if (!id || !mongoose.isValidObjectId(id)) return null;
+  const { Vendor } = require('./db');
+  return Vendor.findById(id).catch(() => null);
+}
+
+const VENDOR_REQUIRED_MSG = 'Please select a vendor';
+const VENDOR_FIELDS = 'name mobile';
 
 function newId() {
   return randomUUID();
@@ -72,6 +96,10 @@ module.exports = {
   round2,
   num,
   deriveTransaction,
+  isValidMobile,
+  findVendor,
+  VENDOR_REQUIRED_MSG,
+  VENDOR_FIELDS,
   newId,
   asyncHandler,
   isSameDay,

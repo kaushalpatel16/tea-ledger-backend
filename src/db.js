@@ -14,8 +14,22 @@ function transform(doc, ret) {
 }
 const serialize = { virtuals: false, transform };
 
+// Suppliers who deliver tea/coffee. Managed by admins only.
+const vendorSchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    mobile: { type: String, required: true, trim: true },
+    // Per-vendor unit prices. Vendors created before this field existed fall back to Settings prices.
+    teaPrice: { type: Number, min: 0 },
+    coffeePrice: { type: Number, min: 0 },
+  },
+  { timestamps: true, toJSON: serialize, toObject: serialize },
+);
+
 const transactionSchema = new Schema(
   {
+    // Every entry belongs to a vendor (enforced by the API for all new/edited entries).
+    vendor: { type: Schema.Types.ObjectId, ref: 'Vendor', required: true, index: true },
     datetime: { type: Date, required: true, default: Date.now },
     beverageType: { type: String, enum: ['tea', 'coffee'], required: true },
     quantity: { type: Number, required: true, min: 0 },
@@ -28,6 +42,7 @@ const transactionSchema = new Schema(
 
 const paymentSchema = new Schema(
   {
+    vendor: { type: Schema.Types.ObjectId, ref: 'Vendor', required: true, index: true },
     amount: { type: Number, required: true, min: 0 },
     paymentMethod: { type: String, enum: ['cash', 'upi', 'bank'], default: 'cash' },
     date: { type: Date, required: true, default: Date.now },
@@ -81,6 +96,7 @@ const userSchema = new Schema(
   },
 );
 
+const Vendor = mongoose.model('Vendor', vendorSchema);
 const Transaction = mongoose.model('Transaction', transactionSchema);
 const Payment = mongoose.model('Payment', paymentSchema);
 const Settings = mongoose.model('Settings', settingsSchema);
@@ -153,5 +169,6 @@ module.exports = {
   Settings,
   User,
   Contact,
+  Vendor,
   getSettings,
 };

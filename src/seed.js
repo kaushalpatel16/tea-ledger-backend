@@ -7,7 +7,7 @@
 
 require('dotenv').config();
 
-const { connect, mongoose, Transaction, Payment, Settings } = require('./db');
+const { connect, mongoose, Transaction, Payment, Settings, Vendor } = require('./db');
 const { deriveTransaction } = require('./helpers');
 
 function rand(min, max) {
@@ -27,6 +27,12 @@ async function run() {
     Transaction.deleteMany({}),
     Payment.deleteMany({}),
     Settings.deleteMany({}),
+    Vendor.deleteMany({}),
+  ]);
+
+  const vendors = await Vendor.insertMany([
+    { name: 'Ramesh Tea Stall', mobile: '9876543210', teaPrice: 10, coffeePrice: 15 },
+    { name: 'Sai Chai Point', mobile: '9123456780', teaPrice: 12, coffeePrice: 18 },
   ]);
 
   await Settings.create({ teaPrice: TEA_PRICE, coffeePrice: COFFEE_PRICE, updatedAt: new Date() });
@@ -45,12 +51,13 @@ async function run() {
     for (let e = 0; e < entries; e++) {
       const beverageType = Math.random() < 0.68 ? 'tea' : 'coffee';
       const quantity = beverageType === 'tea' ? rand(3, 12) : rand(1, 5);
-      const unitPrice = beverageType === 'tea' ? TEA_PRICE : COFFEE_PRICE;
+      const vendor = pick(vendors);
+      const unitPrice = beverageType === 'tea' ? vendor.teaPrice : vendor.coffeePrice;
       const dt = new Date(day);
       dt.setHours(rand(9, 18), rand(0, 59), 0, 0);
 
       const derived = deriveTransaction({ beverageType, quantity, unitPrice });
-      txDocs.push({ ...derived, datetime: dt, notes: pick(notesPool) });
+      txDocs.push({ ...derived, vendor: vendor._id, datetime: dt, notes: pick(notesPool) });
     }
   }
   await Transaction.insertMany(txDocs);
@@ -61,6 +68,7 @@ async function run() {
     const pd = new Date(now);
     pd.setMonth(now.getMonth() - i, 5);
     payDocs.push({
+      vendor: pick(vendors)._id,
       amount: rand(600, 1200),
       paymentMethod: pick(methods),
       date: pd,
