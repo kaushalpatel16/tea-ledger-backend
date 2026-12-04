@@ -35,6 +35,15 @@ router.post(
     if (!cleanName) return res.status(400).json({ error: 'Please enter your name' });
     if (cleanName.length > 60) return res.status(400).json({ error: 'Name is too long' });
 
+    // Only one chai at a time: while someone's chai is on its way (brewing), others wait.
+    const inProgress = await ChaiRequest.findOne({ status: 'brewing' }).sort({ brewingAt: 1 });
+    if (inProgress) {
+      return res.status(409).json({
+        error: `${inProgress.name} pela j kay didhu che`,
+        request: publicView(inProgress),
+      });
+    }
+
     const n = Math.round(Number(cups) || 1);
     const doc = await ChaiRequest.create({
       name: cleanName,
@@ -53,6 +62,15 @@ router.get(
   asyncHandler(async (req, res) => {
     const list = await ChaiRequest.find({ status: { $in: ['requested', 'brewing'] } }).sort({ createdAt: 1 }).limit(100);
     res.json(list.map(publicView));
+  }),
+);
+
+// GET /api/chai-requests/current  — PUBLIC: the request that is brewing right now, or null
+router.get(
+  '/current',
+  asyncHandler(async (req, res) => {
+    const doc = await ChaiRequest.findOne({ status: 'brewing' }).sort({ brewingAt: 1 });
+    res.json(doc ? publicView(doc) : null);
   }),
 );
 
