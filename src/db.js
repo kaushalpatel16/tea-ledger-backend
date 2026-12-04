@@ -107,6 +107,8 @@ const chaiRequestSchema = new Schema(
     status: { type: String, enum: ['requested', 'brewing', 'arrived'], default: 'requested', index: true },
     brewingAt: { type: Date, default: null },
     arrivedAt: { type: Date, default: null },
+    // Set once when the requester taps "pachu yaad aapavo" (30+ min without chai).
+    remindedAt: { type: Date, default: null },
     handledBy: { type: String, default: '' },
   },
   { timestamps: true, toJSON: serialize, toObject: serialize },

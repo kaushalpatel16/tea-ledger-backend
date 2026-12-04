@@ -10,6 +10,7 @@ const router = express.Router();
 const CHAI_TYPES = ['Masala chai', 'Regular chai', 'Ginger chai', 'Elaichi chai'];
 const SUGARS = ['No sugar', 'Less sugar', 'Normal sugar', 'Extra sugar'];
 const STATUSES = ['requested', 'brewing', 'arrived'];
+const REMIND_AFTER_MS = 30 * 60 * 1000;
 
 // Public view of a request (no internal fields).
 function publicView(r) {
@@ -23,6 +24,7 @@ function publicView(r) {
     createdAt: r.createdAt,
     brewingAt: r.brewingAt,
     arrivedAt: r.arrivedAt,
+    remindedAt: r.remindedAt,
   };
 }
 
@@ -82,6 +84,31 @@ router.get(
     const doc = await ChaiRequest.findById(req.params.id).catch(() => null);
     if (!doc) return res.status(404).json({ error: 'Request not found' });
     res.json(publicView(doc));
+  }),
+);
+
+// POST /api/chai-requests/:id/remind  — PUBLIC (requester): ask again, once, after 30 minutes
+router.post(
+  '/:id/remind',
+  asyncHandler(async (req, res) => {
+    // One atomic update, so a double tap or two tabs can only ever remind once.
+    const updated = await ChaiRequest.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        status: { $ne: 'arrived' },
+        remindedAt: null,
+        createdAt: { $lte: new Date(Date.now() - REMIND_AFTER_MS) },
+      },
+      { $set: { remindedAt: new Date() } },
+      { new: true },
+    ).catch(() => null);
+    if (updated) return res.json(publicView(updated));
+
+    const doc = await ChaiRequest.findById(req.params.id).catch(() => null);
+    if (!doc) return res.status(404).json({ error: 'Request not found' });
+    if (doc.remindedAt) return res.status(409).json({ error: 'Pachu yaad aapavi didhu che', request: publicView(doc) });
+    if (doc.status === 'arrived') return res.status(400).json({ error: 'Chai aavi gai che' });
+    return res.status(400).json({ error: '30 minute pachi yaad aapavi shakso' });
   }),
 );
 
