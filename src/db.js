@@ -96,7 +96,24 @@ const userSchema = new Schema(
   },
 );
 
+// Public "please make me chai" requests. Created without login from the
+// request page; status is advanced by signed-in users (Chrome extension).
+const chaiRequestSchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 60 },
+    chaiType: { type: String, default: 'Masala chai', trim: true, maxlength: 40 },
+    cups: { type: Number, default: 1, min: 1, max: 10 },
+    sugar: { type: String, default: 'Normal sugar', trim: true, maxlength: 30 },
+    status: { type: String, enum: ['requested', 'brewing', 'arrived'], default: 'requested', index: true },
+    brewingAt: { type: Date, default: null },
+    arrivedAt: { type: Date, default: null },
+    handledBy: { type: String, default: '' },
+  },
+  { timestamps: true, toJSON: serialize, toObject: serialize },
+);
+
 const Vendor = mongoose.model('Vendor', vendorSchema);
+const ChaiRequest = mongoose.model('ChaiRequest', chaiRequestSchema);
 const Transaction = mongoose.model('Transaction', transactionSchema);
 const Payment = mongoose.model('Payment', paymentSchema);
 const Settings = mongoose.model('Settings', settingsSchema);
@@ -170,5 +187,6 @@ module.exports = {
   User,
   Contact,
   Vendor,
+  ChaiRequest,
   getSettings,
 };

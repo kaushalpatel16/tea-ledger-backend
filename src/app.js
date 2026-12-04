@@ -29,6 +29,10 @@ app.use('/api', async (req, res, next) => {
 // Public auth endpoints (login). /me is protected inside the router.
 app.use('/api/auth', require('./routes/auth'));
 
+// Chai requests: creating/viewing is public (no login); changing status needs auth
+// (enforced per-route inside the router).
+app.use('/api/chai-requests', require('./routes/chai'));
+
 // User management (admin only — enforced inside the router).
 app.use('/api/users', require('./routes/users'));
 
